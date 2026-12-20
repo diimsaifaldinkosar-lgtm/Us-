@@ -196,9 +196,9 @@ textarea {
   padding: 14px;
 }
 
-.chat-wrap {
-  height: calc(100dvh - 205px);
-  min-height: 420px;
+..chat-wrap {
+  height: calc(100dvh - 175px);
+  min-height: 480px;
   display: flex;
   flex-direction: column;
   background: #fffdf9;
