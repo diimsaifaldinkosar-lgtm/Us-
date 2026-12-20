@@ -19,7 +19,10 @@ type DrawingData = {
 
 export default function Drawing() {
   const canvas = useRef<HTMLCanvasElement>(null);
+
   const [color, setColor] = useState("#d58baa");
+  const [tool, setTool] = useState<"pen" | "eraser">("pen");
+  const [brushSize, setBrushSize] = useState(5);
   const [drawing, setDrawing] = useState(false);
   const [currentImage, setCurrentImage] = useState("");
   const [paintings, setPaintings] = useState<Painting[]>([]);
@@ -98,6 +101,7 @@ export default function Drawing() {
     const ctx = canvas.current.getContext("2d");
     if (!ctx) return;
 
+    ctx.globalCompositeOperation = "source-over";
     ctx.clearRect(0, 0, canvas.current.width, canvas.current.height);
 
     if (!currentImage) return;
@@ -105,6 +109,9 @@ export default function Drawing() {
     const img = new Image();
 
     img.onload = () => {
+      if (!canvas.current) return;
+
+      ctx.globalCompositeOperation = "source-over";
       ctx.clearRect(0, 0, 680, 720);
       ctx.drawImage(img, 0, 0, 680, 720);
     };
@@ -140,16 +147,21 @@ export default function Drawing() {
     c.setPointerCapture(e.pointerId);
 
     const rect = c.getBoundingClientRect();
-    const ctx = c.getContext("2d")!;
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
 
     const x = (e.clientX - rect.left) * (c.width / rect.width);
     const y = (e.clientY - rect.top) * (c.height / rect.height);
 
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.lineWidth = 5;
+    ctx.lineWidth = brushSize;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
+
+    ctx.globalCompositeOperation =
+      tool === "eraser" ? "destination-out" : "source-over";
+
     ctx.strokeStyle = color;
 
     setDrawing(true);
@@ -162,7 +174,8 @@ export default function Drawing() {
     if (!c) return;
 
     const rect = c.getBoundingClientRect();
-    const ctx = c.getContext("2d")!;
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
 
     const x = (e.clientX - rect.left) * (c.width / rect.width);
     const y = (e.clientY - rect.top) * (c.height / rect.height);
@@ -178,6 +191,11 @@ export default function Drawing() {
 
     const c = canvas.current;
     if (!c) return;
+
+    const ctx = c.getContext("2d");
+    if (ctx) {
+      ctx.globalCompositeOperation = "source-over";
+    }
 
     const image = c.toDataURL("image/png");
     setCurrentImage(image);
@@ -222,6 +240,39 @@ export default function Drawing() {
     }
   }
 
+  async function deletePainting(id: string) {
+    if (!window.confirm("هل تريدين حذف هذه اللوحة نهائيًا؟")) {
+      return;
+    }
+
+    const previous = paintings;
+    const next = paintings.filter((p) => p.id !== id);
+
+    setPaintings(next);
+
+    const supabase = createClient();
+    const { data: userData } = await supabase.auth.getUser();
+
+    const { error } = await supabase
+      .from("shared_data")
+      .upsert({
+        id: "drawing_room",
+        data: {
+          current_image: currentImage,
+          paintings: next,
+        },
+        updated_by: userData.user?.id ?? null,
+        updated_at: new Date().toISOString(),
+      });
+
+    if (error) {
+      setPaintings(previous);
+      setStatus("تعذر حذف اللوحة: " + error.message);
+    } else {
+      setStatus("تم حذف اللوحة ❤️");
+    }
+  }
+
   async function clearCanvas() {
     const c = canvas.current;
     if (!c) return;
@@ -242,7 +293,7 @@ export default function Drawing() {
         <div className="panel">
           <h3>لوحتنا المشتركة ♡</h3>
           <p className="muted">
-            ارسما معًا، وستظهر الخطوط عند كل واحدة منكما.
+            ارسما معًا، وستظهر التغييرات عند كل واحدة منكما بعد انتهاء كل خط.
           </p>
 
           <label>اختاري لونك</label>
@@ -250,6 +301,46 @@ export default function Drawing() {
             type="color"
             value={color}
             onChange={(e) => setColor(e.target.value)}
+          />
+
+          <div
+            style={{
+              display: "flex",
+              gap: "10px",
+              margin: "15px 0",
+            }}
+          >
+            <button
+              type="button"
+              className={tool === "pen" ? "primary" : "secondary"}
+              onClick={() => setTool("pen")}
+            >
+              ✏️ قلم
+            </button>
+
+            <button
+              type="button"
+              className={tool === "eraser" ? "primary" : "secondary"}
+              onClick={() => setTool("eraser")}
+            >
+              🧽 ممحاة
+            </button>
+          </div>
+
+          <label>
+            حجم {tool === "pen" ? "القلم" : "الممحاة"}: {brushSize}
+          </label>
+
+          <input
+            type="range"
+            min="2"
+            max="40"
+            value={brushSize}
+            onChange={(e) => setBrushSize(Number(e.target.value))}
+            style={{
+              width: "100%",
+              marginBottom: "15px",
+            }}
           />
 
           <canvas
@@ -296,7 +387,10 @@ export default function Drawing() {
             </p>
           ) : (
             paintings.map((painting) => (
-              <div key={painting.id} style={{ marginBottom: "20px" }}>
+              <div
+                key={painting.id}
+                style={{ marginBottom: "20px" }}
+              >
                 <img
                   src={painting.image}
                   alt="لوحة من لوحاتنا"
@@ -306,7 +400,16 @@ export default function Drawing() {
                     background: "white",
                   }}
                 />
+
                 <p className="muted">{painting.date}</p>
+
+                <button
+                  className="secondary"
+                  onClick={() => deletePainting(painting.id)}
+                  style={{ color: "#c65d75" }}
+                >
+                  🗑️ حذف اللوحة
+                </button>
               </div>
             ))
           )}
