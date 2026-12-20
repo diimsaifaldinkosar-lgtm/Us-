@@ -26,6 +26,7 @@ export default function ChatPage() {
   const [file, setFile] = useState<File | null>(null);
   const [recording, setRecording] = useState(false);
   const [sending, setSending] = useState(false);
+  const [partnerOnline, setPartnerOnline] = useState(false);
 
   const bottom = useRef<HTMLDivElement>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -36,7 +37,9 @@ export default function ChatPage() {
     let active = true;
 
     (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
       if (!active) return;
 
@@ -62,8 +65,30 @@ export default function ChatPage() {
       setMessages(data || []);
       setLoading(false);
 
-      channel = supabase
-        .channel("private-chat")
+      const chatChannel = supabase.channel("private-chat", {
+        config: {
+          presence: {
+            key: user.id,
+          },
+        },
+      });
+
+      channel = chatChannel;
+
+      chatChannel
+        .on(
+          "presence",
+          { event: "sync" },
+          () => {
+            const state = chatChannel.presenceState();
+
+            const online = Object.keys(state).some(
+              (key) => key !== user.id && state[key].length > 0
+            );
+
+            setPartnerOnline(online);
+          }
+        )
         .on(
           "postgres_changes",
           {
@@ -73,6 +98,7 @@ export default function ChatPage() {
           },
           (payload) => {
             const message = payload.new as Message;
+
             setMessages((old) =>
               old.some((m) => m.id === message.id)
                 ? old
@@ -91,7 +117,7 @@ export default function ChatPage() {
             setMessages((old) =>
               old.map((m) =>
                 m.id === payload.new.id
-                  ? payload.new as Message
+                  ? (payload.new as Message)
                   : m
               )
             );
@@ -110,12 +136,22 @@ export default function ChatPage() {
             );
           }
         )
-        .subscribe();
+        .subscribe(async (status) => {
+          if (status === "SUBSCRIBED") {
+            await chatChannel.track({
+              user_id: user.id,
+              online_at: new Date().toISOString(),
+            });
+          }
+        });
     })();
 
     return () => {
       active = false;
-      if (channel) supabase.removeChannel(channel);
+
+      if (channel) {
+        supabase.removeChannel(channel);
+      }
 
       if (recorder.current?.state === "recording") {
         recorder.current.stop();
@@ -176,8 +212,7 @@ export default function ChatPage() {
   async function send(e: FormEvent) {
     e.preventDefault();
 
-    if (!text.trim() && !file) return;
-    if (sending) return;
+    if ((!text.trim() && !file) || sending) return;
 
     const messageText = text.trim() || null;
     const selectedFile = file;
@@ -256,7 +291,7 @@ export default function ChatPage() {
       recorder.current = mediaRecorder;
       mediaRecorder.start();
       setRecording(true);
-    } catch (error) {
+    } catch {
       alert("لم نتمكن من تشغيل الميكروفون. تأكدي من السماح باستخدامه.");
     }
   }
@@ -302,11 +337,20 @@ export default function ChatPage() {
       <section className="chat-wrap">
         <header className="chat-head">
           <div className="avatar">♡</div>
+
           <div>
-            <b>Our Chat</b>
-            <small>مساحتكما الخاصة</small>
+            <b>رُوحي ♡</b>
+            <small>
+              {partnerOnline ? "متصلة الآن" : "غير متصلة"}
+            </small>
           </div>
-          <span className="online-dot" />
+
+          <span
+            className="online-dot"
+            style={{
+              background: partnerOnline ? "#829b75" : "#b5a99c",
+            }}
+          />
         </header>
 
         <div className="messages">
@@ -329,10 +373,7 @@ export default function ChatPage() {
                 <div>
                   {m.content}
                   {m.file_path && (
-                    <FilePreview
-                      path={m.file_path}
-                      type={m.type}
-                    />
+                    <FilePreview path={m.file_path} type={m.type} />
                   )}
                 </div>
 
@@ -368,6 +409,7 @@ export default function ChatPage() {
             }}
           >
             📎 {file.name}
+
             <button
               type="button"
               onClick={() => setFile(null)}
@@ -383,10 +425,7 @@ export default function ChatPage() {
         )}
 
         <form className="composer" onSubmit={send}>
-          <label
-            className="attach"
-            title="إرسال صورة أو ملف"
-          >
+          <label className="attach" title="إرسال صورة أو ملف">
             📎
             <input
               type="file"
@@ -476,32 +515,20 @@ function FilePreview({
 
   if (type === "image") {
     return (
-      <img
-        className="chat-image"
-        src={url}
-        alt="صورة مرفقة"
-      />
+      <img className="chat-image" src={url} alt="صورة مرفقة" />
     );
   }
 
   if (type === "video") {
     return (
-      <video
-        className="chat-image"
-        controls
-        src={url}
-      />
+      <video className="chat-image" controls src={url} />
     );
   }
 
   if (type === "audio") {
     return (
       <div style={{ marginTop: "8px", maxWidth: "230px" }}>
-        <audio
-          controls
-          src={url}
-          style={{ width: "100%" }}
-        />
+        <audio controls src={url} style={{ width: "100%" }} />
       </div>
     );
   }
