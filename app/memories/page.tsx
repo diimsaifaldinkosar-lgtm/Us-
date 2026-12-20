@@ -1,0 +1,4 @@
+ "use client";
+import { useState } from "react";
+import { AppShell } from "@/components/AppShell";
+export default function Memories(){const [memory,setMemory]=useState("");const [list,setList]=useState<string[]>([]);return <AppShell active="Memories"><div className="page"><h2>Random Memory ✧</h2><div className="panel"><p>أضيفا ذكرياتكما هنا لتعودا إليها لاحقًا.</p><textarea value={memory} onChange={e=>setMemory(e.target.value)} placeholder="اكتبي ذكرى لا تريدين نسيانها..."/><button className="primary" onClick={()=>{if(memory.trim())setList([...list,memory.trim()]);setMemory("")}}>حفظ الذكرى</button></div><div className="panel"><h3>♡ ذكرياتنا</h3>{list.length?list.map((m,i)=><p key={i}>✦ {m}</p>):<p className="muted">لا توجد ذكريات محفوظة بعد.</p>}<button className="secondary" onClick={()=>list.length&&alert(list[Math.floor(Math.random()*list.length)])}>ذكرى عشوائية ✨</button></div></div></AppShell>;}
