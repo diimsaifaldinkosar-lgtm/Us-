@@ -1,0 +1,34 @@
+
+name: Unpack Between Us project
+
+on:
+  push:
+    paths:
+      - 'between-us-ready.zip'
+      - '.github/workflows/unpack.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get repository
+        uses: actions/checkout@v4
+
+      - name: Extract project
+        run: |
+          unzip -o between-us-ready.zip -d _project
+          cp -a _project/. .
+          rm -rf _project
+          rm -f between-us-ready.zip
+
+      - name: Save extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Install Between Us project" || exit 0
+          git push
