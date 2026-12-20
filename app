@@ -1,1 +1,4 @@
-
+"use client";
+import { useState } from "react";
+import { AppShell } from "@/components/AppShell";
+export default function CalendarPage(){const [date,setDate]=useState("");const [event,setEvent]=useState("");const [items,setItems]=useState<{date:string;event:string}[]>([]);return <AppShell active="Calendar"><div className="page"><h2>Our Calendar ♡</h2><div className="panel"><form onSubmit={e=>{e.preventDefault();if(date&&event.trim())setItems([...items,{date,event}]);setDate("");setEvent("")}}><label>التاريخ<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><label>المناسبة<input value={event} onChange={e=>setEvent(e.target.value)} placeholder="موعد أو ذكرى..."/></label><button className="primary">إضافة مناسبة</button></form></div><div className="panel">{items.sort((a,b)=>a.date.localeCompare(b.date)).map((x,i)=><p key={i}>♡ {x.date} — {x.event}</p>)}</div></div></AppShell>;}
