@@ -2,7 +2,14 @@
 "use client";
 
 import Link from "next/link";
-import { MessageCircle, CalendarDays, Palette, CircleHelp, LogOut } from "lucide-react";
+import {
+  MessageCircle,
+  CalendarDays,
+  Palette,
+  CircleHelp,
+  LogOut,
+  House,
+} from "lucide-react";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -11,6 +18,7 @@ const nav = [
   ["Calendar", "/calendar", CalendarDays],
   ["Drawing Room", "/drawing", Palette],
   ["Our Questions", "/questions", CircleHelp],
+  ["Our Room", "/our-room", House],
 ] as const;
 
 export function AppShell({
@@ -51,7 +59,9 @@ export function AppShell({
             key={name}
             href={href}
             className={
-              active === name || path === href ? "selected" : ""
+              active === name || path === href
+                ? "selected"
+                : ""
             }
           >
             <Icon size={19} />
@@ -59,8 +69,10 @@ export function AppShell({
               {name === "Drawing Room"
                 ? "Draw"
                 : name === "Our Questions"
-                  ? "Questions"
-                  : name}
+                ? "Questions"
+                : name === "Our Room"
+                ? "Our Room"
+                : name}
             </small>
           </Link>
         ))}
