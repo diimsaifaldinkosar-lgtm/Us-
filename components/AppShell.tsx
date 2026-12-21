@@ -6,7 +6,6 @@ import {
   MessageCircle,
   CalendarDays,
   Palette,
-  CircleHelp,
   LogOut,
   House,
 } from "lucide-react";
@@ -17,7 +16,6 @@ const nav = [
   ["Chat", "/chat", MessageCircle],
   ["Calendar", "/calendar", CalendarDays],
   ["Drawing Room", "/drawing", Palette],
-  ["Our Questions", "/questions", CircleHelp],
   ["Our Room", "/our-room", House],
 ] as const;
 
@@ -68,8 +66,6 @@ export function AppShell({
             <small>
               {name === "Drawing Room"
                 ? "Draw"
-                : name === "Our Questions"
-                ? "Questions"
                 : name === "Our Room"
                 ? "Our Room"
                 : name}
