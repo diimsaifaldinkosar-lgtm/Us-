@@ -8,6 +8,7 @@ import {
   Palette,
   LogOut,
   House,
+  Images,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -15,6 +16,7 @@ import { createClient } from "@/lib/supabase/client";
 const nav = [
   ["Chat", "/chat", MessageCircle],
   ["Calendar", "/calendar", CalendarDays],
+  ["Memories", "/memories", Images],
   ["Drawing Room", "/drawing", Palette],
   ["Our Room", "/our-room", House],
 ] as const;
